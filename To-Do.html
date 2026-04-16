@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sumit — Mission Control</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0a0e1a;--card:#141c2e;--border:#1e2d4a;--accent:#00d4ff;--green:#00ff88;--orange:#ff6b35;--purple:#a855f7;--yellow:#ffd700;--red:#ff4757;--text:#e2e8f0;--muted:#64748b;--dim:#94a3b8;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--navy);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 20%,rgba(0,212,255,.06) 0%,transparent 60%),radial-gradient(ellipse at 80% 80%,rgba(168,85,247,.06) 0%,transparent 60%);pointer-events:none;z-index:0;}
+.wrap{max-width:860px;margin:0 auto;padding:16px;position:relative;z-index:1;}
+.hdr{text-align:center;padding:24px 0 16px;border-bottom:1px solid var(--border);margin-bottom:20px;}
+.hdr-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.2rem,8vw,4rem);letter-spacing:4px;background:linear-gradient(135deg,var(--accent),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;}
+.hdr-sub{font-family:'Space Mono',monospace;font-size:.65rem;color:var(--muted);letter-spacing:3px;margin-top:6px;text-transform:uppercase;}
+.hdr-date{font-family:'Space Mono',monospace;font-size:.72rem;color:var(--accent);margin-top:8px;}
+.clock-row{display:flex;justify-content:center;align-items:center;gap:20px;margin-bottom:18px;flex-wrap:wrap;}
+.clock{font-family:'Space Mono',monospace;font-size:clamp(1.8rem,5vw,3rem);font-weight:700;color:var(--accent);text-shadow:0 0 30px rgba(0,212,255,.4);letter-spacing:2px;}
+.dp{flex:1;max-width:280px;}
+.dp-lbl{font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:2px;margin-bottom:5px;display:flex;justify-content:space-between;}
+.dp-bar{height:5px;background:var(--border);border-radius:3px;overflow:hidden;}
+.dp-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--purple));border-radius:3px;transition:width 1s;}
+.cur{background:var(--card);border:1px solid var(--accent);border-radius:10px;padding:13px 18px;margin-bottom:18px;display:flex;align-items:center;gap:12px;box-shadow:0 0 20px rgba(0,212,255,.1);}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);animation:pulse 1.5s infinite;flex-shrink:0;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.8);}}
+.cur-lbl{font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:2px;}
+.cur-name{font-size:.95rem;font-weight:600;color:var(--accent);}
+.cur-time{margin-left:auto;font-family:'Space Mono',monospace;font-size:.7rem;color:var(--dim);}
+/* DAY 0 BANNER */
+.day0-banner{background:linear-gradient(135deg,rgba(255,215,0,.1),rgba(168,85,247,.1));border:1px solid rgba(255,215,0,.3);border-radius:10px;padding:12px 18px;margin-bottom:18px;text-align:center;}
+.day0-title{font-family:'Space Mono',monospace;font-size:.7rem;color:var(--yellow);text-transform:uppercase;letter-spacing:3px;}
+.day0-sub{font-size:.75rem;color:var(--dim);margin-top:4px;}
+.streak-row{display:flex;gap:8px;align-items:center;margin-bottom:18px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 16px;flex-wrap:wrap;}
+.streak-fire{font-size:1.4rem;}
+.streak-num{font-family:'Space Mono',monospace;font-size:1.4rem;font-weight:700;color:var(--orange);}
+.streak-lbl{font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:2px;margin-top:2px;}
+.streak-days{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap;}
+.sd{width:22px;height:22px;border-radius:4px;background:var(--border);font-size:.5rem;color:var(--muted);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;}
+.sd.on{background:rgba(0,255,136,.25);border:1px solid rgba(0,255,136,.4);}
+.sd.today{background:rgba(0,212,255,.2);border:1px solid rgba(0,212,255,.4);}
+.sd-lbl{font-size:.45rem;text-transform:uppercase;}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px;}
+@media(max-width:480px){.stats{grid-template-columns:repeat(2,1fr);}}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:12px;text-align:center;}
+.stat-v{font-family:'Space Mono',monospace;font-size:1.3rem;font-weight:700;margin-bottom:3px;}
+.stat-l{font-size:.58rem;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;}
+.tabs{display:flex;gap:5px;margin-bottom:18px;background:var(--card);padding:4px;border-radius:9px;border:1px solid var(--border);}
+.tab{flex:1;padding:8px 4px;border-radius:6px;border:none;background:transparent;color:var(--muted);font-family:'Space Mono',monospace;font-size:.55rem;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all .2s;}
+.tab.on{background:linear-gradient(135deg,rgba(0,212,255,.2),rgba(168,85,247,.2));color:var(--accent);border:1px solid rgba(0,212,255,.3);}
+.tc{display:none;}.tc.on{display:block;}
+.sec{margin-bottom:18px;}
+.sec-hdr{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid var(--border);}
+.sec-ico{font-size:.95rem;}
+.sec-ttl{font-family:'Space Mono',monospace;font-size:.62rem;text-transform:uppercase;letter-spacing:3px;color:var(--dim);}
+.sec-cnt{margin-left:auto;font-family:'Space Mono',monospace;font-size:.6rem;color:var(--muted);}
+.tlist{display:flex;flex-direction:column;gap:5px;}
+.t{background:var(--card);border:1px solid var(--border);border-radius:7px;padding:10px 12px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.t::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:3px 0 0 3px;}
+.t.math::before{background:var(--accent);}
+.t.physics::before{background:var(--orange);}
+.t.chemistry::before{background:var(--green);}
+.t.japanese::before{background:var(--purple);}
+.t.coding::before{background:var(--yellow);}
+.t.english::before{background:var(--red);}
+.t.exercise::before{background:#fb923c;}
+.t.break::before{background:var(--muted);}
+.t.revision::before{background:#38bdf8;}
+.t.sleep::before{background:#6366f1;}
+.t:hover{border-color:rgba(255,255,255,.12);transform:translateX(2px);}
+.t.active{border-color:var(--accent);background:rgba(0,212,255,.05);}
+.t.done{opacity:.5;}.t.done .tn{text-decoration:line-through;}
+.chk{width:18px;height:18px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;font-size:.6rem;}
+.t.done .chk{background:var(--green);border-color:var(--green);color:var(--navy);}
+.ti{flex:1;min-width:0;}
+.tn{font-size:.85rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.td{font-size:.65rem;color:var(--muted);margin-top:2px;}
+.tt{font-family:'Space Mono',monospace;font-size:.6rem;color:var(--dim);flex-shrink:0;text-align:right;white-space:nowrap;}
+.tdur{font-size:.58rem;color:var(--muted);margin-top:2px;}
+.bdg{font-size:.52rem;padding:2px 6px;border-radius:20px;font-weight:600;text-transform:uppercase;letter-spacing:1px;flex-shrink:0;}
+.bu{background:rgba(255,71,87,.2);color:var(--red);border:1px solid rgba(255,71,87,.3);}
+.bk{background:rgba(0,212,255,.15);color:var(--accent);border:1px solid rgba(0,212,255,.2);}
+.bd{background:rgba(0,255,136,.1);color:var(--green);border:1px solid rgba(0,255,136,.2);}
+.rbtn{background:transparent;border:1px solid var(--border);color:var(--muted);padding:5px 12px;border-radius:6px;font-family:'Space Mono',monospace;font-size:.58rem;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all .2s;margin-top:14px;}
+.rbtn:hover{border-color:var(--red);color:var(--red);}
+.goals-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(max-width:500px){.goals-grid{grid-template-columns:1fr;}}
+.gc{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:12px;}
+.gh{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;}
+.gi{font-size:1rem;}
+.gt{font-size:.78rem;font-weight:600;}
+.gtar{font-size:.62rem;color:var(--muted);margin-top:1px;}
+.gd{font-size:.65rem;color:var(--muted);}
+.gb{height:3px;background:var(--border);border-radius:2px;margin-top:7px;}
+.gf{height:100%;border-radius:2px;transition:width 1s;}
+.gp{font-size:.58rem;color:var(--muted);margin-top:4px;}
+.ring-wrap{display:flex;justify-content:center;margin:16px 0;}
+.ring-con{position:relative;display:inline-flex;align-items:center;justify-content:center;}
+.ring-con svg{transform:rotate(-90deg);}
+.rbg2{fill:none;stroke:var(--border);stroke-width:7;}
+.rfill{fill:none;stroke-width:7;stroke-linecap:round;stroke:url(#rg);transition:stroke-dashoffset 1s;}
+.rtxt{position:absolute;text-align:center;}
+.rpct{font-family:'Space Mono',monospace;font-size:1.5rem;font-weight:700;color:var(--accent);display:block;}
+.rlbl{font-size:.52rem;color:var(--muted);text-transform:uppercase;letter-spacing:2px;}
+.heatmap-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;}
+.hm-cell{aspect-ratio:1;border-radius:3px;background:var(--border);position:relative;display:flex;align-items:center;justify-content:center;font-size:.5rem;color:var(--muted);}
+.hm-cell:hover::after{content:attr(data-tip);position:absolute;bottom:110%;left:50%;transform:translateX(-50%);background:#1e2d4a;color:var(--text);font-size:.55rem;padding:3px 7px;border-radius:4px;white-space:nowrap;z-index:10;pointer-events:none;}
+.hm-cell.l1{background:rgba(0,255,136,.2);}
+.hm-cell.l2{background:rgba(0,255,136,.4);}
+.hm-cell.l3{background:rgba(0,255,136,.65);}
+.hm-cell.l4{background:rgba(0,255,136,.9);}
+.hm-cell.today-cell{outline:2px solid var(--accent);}
+.hm-cell.future{opacity:.3;}
+.hm-day-label{font-size:.55rem;color:var(--muted);text-align:center;margin-bottom:2px;}
+.hm-days-row{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:2px;}
+.hm-legend{display:flex;align-items:center;gap:5px;margin-top:8px;font-size:.6rem;color:var(--muted);}
+.hm-leg-box{width:12px;height:12px;border-radius:2px;}
+.year-hm{display:flex;gap:2px;overflow-x:auto;padding-bottom:4px;margin-top:8px;}
+.year-col{display:flex;flex-direction:column;gap:2px;}
+.year-cell{width:10px;height:10px;border-radius:2px;background:var(--border);}
+.year-cell.yl1{background:rgba(0,255,136,.2);}
+.year-cell.yl2{background:rgba(0,255,136,.4);}
+.year-cell.yl3{background:rgba(0,255,136,.65);}
+.year-cell.yl4{background:rgba(0,255,136,.9);}
+.chart-wrap{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:14px;margin-bottom:12px;}
+.chart-title{font-family:'Space Mono',monospace;font-size:.62rem;text-transform:uppercase;letter-spacing:3px;color:var(--dim);margin-bottom:12px;}
+.chart-legend{display:flex;gap:14px;margin-bottom:10px;flex-wrap:wrap;}
+.cl-item{display:flex;align-items:center;gap:5px;font-size:.6rem;color:var(--muted);}
+.cl-box{width:10px;height:10px;border-radius:2px;}
+.chart-area{position:relative;height:120px;}
+canvas{width:100%!important;height:100%!important;}
+.split-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-top:8px;}
+.split-card{background:rgba(255,255,255,.03);border-radius:7px;padding:10px;text-align:center;}
+.split-val{font-family:'Space Mono',monospace;font-size:1rem;font-weight:700;margin-bottom:3px;}
+.split-lbl{font-size:.58rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+.score-wrap{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:14px;margin-bottom:12px;}
+.score-title{font-family:'Space Mono',monospace;font-size:.62rem;text-transform:uppercase;letter-spacing:3px;color:var(--dim);margin-bottom:10px;}
+.score-input-row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+.score-inp{background:var(--navy);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:6px;font-family:'Space Mono',monospace;font-size:.72rem;width:100px;outline:none;}
+.score-inp:focus{border-color:var(--accent);}
+.score-btn{background:linear-gradient(135deg,rgba(0,212,255,.2),rgba(168,85,247,.2));border:1px solid rgba(0,212,255,.3);color:var(--accent);padding:7px 14px;border-radius:6px;font-family:'Space Mono',monospace;font-size:.65rem;cursor:pointer;letter-spacing:1px;}
+.score-list{display:flex;flex-direction:column;gap:4px;max-height:180px;overflow-y:auto;}
+.score-item{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:rgba(255,255,255,.03);border-radius:6px;font-size:.72rem;}
+.score-val{font-family:'Space Mono',monospace;color:var(--green);font-weight:700;}
+.qbox{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:0 9px 9px 0;padding:14px 16px;margin-top:16px;font-style:italic;color:var(--dim);font-size:.82rem;line-height:1.6;}
+.qa{font-style:normal;font-size:.6rem;color:var(--muted);margin-top:7px;text-transform:uppercase;letter-spacing:2px;}
+.foot{text-align:center;padding:18px 0;font-size:.58rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;border-top:1px solid var(--border);margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hdr">
+  <div class="hdr-title">MISSION CONTROL</div>
+  <div class="hdr-sub">Sumit Kumar Chourasia — Drop Year 2026</div>
+  <div class="hdr-date" id="dateDisplay"></div>
+</div>
+
+<div class="clock-row">
+  <div class="clock" id="clk">00:00:00</div>
+  <div class="dp">
+    <div class="dp-lbl"><span>Day Progress</span><span id="dpP">0%</span></div>
+    <div class="dp-bar"><div class="dp-fill" id="dpF" style="width:0%"></div></div>
+  </div>
+</div>
+
+<div class="cur">
+  <div class="dot"></div>
+  <div>
+    <div class="cur-lbl">Now Active</div>
+    <div class="cur-name" id="curN">Loading...</div>
+  </div>
+  <div class="cur-time" id="curT"></div>
+</div>
+
+<div class="day0-banner" id="day0Banner" style="display:none">
+  <div class="day0-title">⚡ Day 0 — Preparation Day</div>
+  <div class="day0-sub">Tomorrow April 17 is Day 1. Get ready tonight. Sleep by 10 PM. Wake up at 5 AM.</div>
+</div>
+
+<div class="streak-row">
+  <div class="streak-fire">🔥</div>
+  <div>
+    <div class="streak-num" id="streakNum">0</div>
+    <div class="streak-lbl">Day Streak</div>
+  </div>
+  <div class="streak-days" id="streakDays"></div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-v" style="color:var(--accent)" id="sC">0</div><div class="stat-l">Completed</div></div>
+  <div class="stat"><div class="stat-v" style="color:var(--orange)" id="sR">0</div><div class="stat-l">Remaining</div></div>
+  <div class="stat"><div class="stat-v" style="color:var(--green)" id="sH">0.0h</div><div class="stat-l">Study Hrs</div></div>
+  <div class="stat"><div class="stat-v" style="color:var(--purple)" id="sD">Day 0</div><div class="stat-l">Drop Year</div></div>
+</div>
+
+<div class="tabs">
+  <button class="tab on" onclick="sw('schedule')">Schedule</button>
+  <button class="tab" onclick="sw('goals')">Goals</button>
+  <button class="tab" onclick="sw('progress')">Progress</button>
+  <button class="tab" onclick="sw('scores')">Scores</button>
+</div>
+
+<!-- SCHEDULE -->
+<div class="tc on" id="tab-schedule">
+  <div class="sec">
+    <div class="sec-hdr"><span class="sec-ico">🌅</span><span class="sec-ttl">Morning Routine</span><span class="sec-cnt">5:00–6:15 AM</span></div>
+    <div class="tlist" id="s-morning"></div>
+  </div>
+  <div class="sec">
+    <div class="sec-hdr"><span class="sec-ico">📐</span><span class="sec-ttl">Study Block — PCM</span><span class="sec-cnt">6:15 AM–1:00 PM</span></div>
+    <div class="tlist" id="s-study1"></div>
+  </div>
+  <div class="sec">
+    <div class="sec-hdr"><span class="sec-ico">🌞</span><span class="sec-ttl">Afternoon Skills</span><span class="sec-cnt">1:45–5:30 PM</span></div>
+    <div class="tlist" id="s-afternoon"></div>
+  </div>
+  <div class="sec">
+    <div class="sec-hdr"><span class="sec-ico">🌙</span><span class="sec-ttl">Evening & Night</span><span class="sec-cnt">5:30–10:00 PM</span></div>
+    <div class="tlist" id="s-evening"></div>
+  </div>
+  <button class="rbtn" onclick="resetDay()">↺ Reset Today</button>
+</div>
+
+<!-- GOALS -->
+<div class="tc" id="tab-goals">
+  <div class="goals-grid">
+    <div class="gc"><div class="gh"><span class="gi">🇯🇵</span><div><div class="gt">Japanese — N5</div><div class="gtar">Target: Dec 6, 2026</div></div></div><div class="gd">Hiragana → Katakana → Vocab → Grammar</div><div class="gb"><div class="gf" id="g1" style="width:0%;background:var(--purple)"></div></div><div class="gp" id="g1p">0% — Starts Day 1</div></div>
+    <div class="gc"><div class="gh"><span class="gi">📐</span><div><div class="gt">PCM Boards 2027</div><div class="gtar">Target: 80%+</div></div></div><div class="gd">Math + Physics + Chemistry</div><div class="gb"><div class="gf" id="g2" style="width:0%;background:var(--accent)"></div></div><div class="gp" id="g2p">0% — Starts Day 1</div></div>
+    <div class="gc"><div class="gh"><span class="gi">💻</span><div><div class="gt">Coding — Python</div><div class="gtar">3 projects by Dec 2026</div></div></div><div class="gd">CS50P → Projects → GitHub</div><div class="gb"><div class="gf" id="g3" style="width:0%;background:var(--yellow)"></div></div><div class="gp" id="g3p">0% — Starts Day 1</div></div>
+    <div class="gc"><div class="gh"><span class="gi">🎓</span><div><div class="gt">MEXT 2027</div><div class="gtar">Apply mid-April 2026</div></div></div><div class="gd">Check in.emb-japan.go.jp daily — form not open yet</div><div class="gb"><div class="gf" id="g4" style="width:0%;background:var(--orange)"></div></div><div class="gp" id="g4p">0% — Monitoring</div></div>
+    <div class="gc"><div class="gh"><span class="gi">🏋️</span><div><div class="gt">Physical Training</div><div class="gtar">Taekwondo + Katana prep</div></div></div><div class="gd">Push-ups, squats, plank daily</div><div class="gb"><div class="gf" id="g5" style="width:0%;background:#fb923c"></div></div><div class="gp" id="g5p">0% — Starts Day 1</div></div>
+    <div class="gc"><div class="gh"><span class="gi">🌏</span><div><div class="gt">IELTS — 6.5+</div><div class="gtar">Target: 2026–27</div></div></div><div class="gd">Reading + Listening + Writing + Speaking</div><div class="gb"><div class="gf" id="g6" style="width:0%;background:var(--red)"></div></div><div class="gp" id="g6p">0% — Starts Day 1</div></div>
+  </div>
+  <div class="sec" style="margin-top:18px">
+    <div class="sec-hdr"><span class="sec-ico">⚡</span><span class="sec-ttl">Upcoming Deadlines</span></div>
+    <div class="tlist">
+      <div class="t" style="cursor:default"><div class="ti"><div class="tn">MEXT 2027 Application Opens</div><div class="td">Check in.emb-japan.go.jp daily — Expected any day now</div></div><span class="bdg bu">URGENT</span></div>
+      <div class="t" style="cursor:default"><div class="ti"><div class="tn">EJU November 2026 Registration</div><div class="td">MOSAI New Delhi — July 6–30, 2026</div></div><span class="bdg bk">July 2026</span></div>
+      <div class="t" style="cursor:default"><div class="ti"><div class="tn">JLPT N5 — Register</div><div class="td">Registration opens September 2026 — Exam December 6</div></div><span class="bdg bd">Sep 2026</span></div>
+      <div class="t" style="cursor:default"><div class="ti"><div class="tn">Class 12 PCM Boards</div><div class="td">Jan–March 2027 — Target 80%+</div></div><span class="bdg bk">2027</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- PROGRESS -->
+<div class="tc" id="tab-progress">
+  <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:16px;">
+    <div class="ring-wrap" style="margin:0;">
+      <div class="ring-con">
+        <svg width="130" height="130" viewBox="0 0 130 130">
+          <defs><linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" style="stop-color:var(--accent)"/><stop offset="100%" style="stop-color:var(--purple)"/></linearGradient></defs>
+          <circle class="rbg2" cx="65" cy="65" r="56"/>
+          <circle class="rfill" cx="65" cy="65" r="56" id="pRing" stroke-dasharray="351.86" stroke-dashoffset="351.86"/>
+        </svg>
+        <div class="rtxt"><span class="rpct" id="rPct">0%</span><span class="rlbl">Today</span></div>
+      </div>
+    </div>
+    <div style="flex:1;min-width:200px;">
+      <div class="split-row" id="splitRow"></div>
+    </div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-title">Last 7 Days — Tasks vs Score</div>
+    <div class="chart-legend">
+      <div class="cl-item"><div class="cl-box" style="background:var(--accent)"></div>Tasks %</div>
+      <div class="cl-item"><div class="cl-box" style="background:var(--orange)"></div>Score %</div>
+    </div>
+    <div class="chart-area"><canvas id="chart7"></canvas></div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-title">Month Heatmap — April 2026</div>
+    <div class="hm-days-row">
+      <div class="hm-day-label">S</div><div class="hm-day-label">M</div>
+      <div class="hm-day-label">T</div><div class="hm-day-label">W</div>
+      <div class="hm-day-label">T</div><div class="hm-day-label">F</div>
+      <div class="hm-day-label">S</div>
+    </div>
+    <div class="heatmap-grid" id="monthHm"></div>
+    <div class="hm-legend">
+      <span>Low</span>
+      <div class="hm-leg-box" style="background:var(--border)"></div>
+      <div class="hm-leg-box" style="background:rgba(0,255,136,.2)"></div>
+      <div class="hm-leg-box" style="background:rgba(0,255,136,.4)"></div>
+      <div class="hm-leg-box" style="background:rgba(0,255,136,.65)"></div>
+      <div class="hm-leg-box" style="background:rgba(0,255,136,.9)"></div>
+      <span>High</span>
+    </div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-title">Year Heatmap — 2026</div>
+    <div class="year-hm" id="yearHm"></div>
+    <div class="hm-legend" style="margin-top:6px;">
+      <span>0%</span>
+      <div class="hm-leg-box" style="background:var(--border)"></div>
+      <div class="hm-leg-box" style="background:rgba(0,255,136,.2)"></div>
+      <div class="hm-leg-box" style="background:rgba(0,255,136,.65)"></div>
+      <div class="hm-leg-box" style="background:rgba(0,255,136,.9)"></div>
+      <span>100%</span>
+    </div>
+  </div>
+
+  <div class="qbox">
+    "Going to Japan is not abandoning India. It is building the version of yourself that can actually do something for the people you love."
+    <div class="qa">— Claude, Your Adviser</div>
+  </div>
+</div>
+
+<!-- SCORES -->
+<div class="tc" id="tab-scores">
+  <div class="score-wrap">
+    <div class="score-title">Add Today's Score (0–100)</div>
+    <div class="score-input-row">
+      <input class="score-inp" type="number" id="scoreInp" min="0" max="100" placeholder="Score">
+      <button class="score-btn" onclick="addScore()">+ Save</button>
+    </div>
+    <div class="score-list" id="scoreList"></div>
+  </div>
+  <div class="chart-wrap">
+    <div class="chart-title">Score History</div>
+    <div class="chart-area"><canvas id="scoreChart"></canvas></div>
+  </div>
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:9px;padding:14px;margin-bottom:12px;">
+    <div class="score-title">Stats</div>
+    <div class="split-row">
+      <div class="split-card"><div class="split-val" style="color:var(--green)" id="avgScore">—</div><div class="split-lbl">Avg</div></div>
+      <div class="split-card"><div class="split-val" style="color:var(--accent)" id="bestScore">—</div><div class="split-lbl">Best</div></div>
+      <div class="split-card"><div class="split-val" style="color:var(--orange)" id="lastScore">—</div><div class="split-lbl">Last</div></div>
+      <div class="split-card"><div class="split-val" style="color:var(--purple)" id="totalScores">0</div><div class="split-lbl">Entries</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="foot">SUMIT KUMAR CHOURASIA · SAVIOR05 · JAPAN 2027–28 · 覚醒</div>
+</div>
+
+<script>
+// ── CONSTANTS ─────────────────────────────────────────────────
+const DROP_START = new Date('2026-04-17'); // Day 1 = April 17
+const DAY0 = new Date('2026-04-16');       // Day 0 = April 16
+
+const SCH=[
+  {sec:'morning', time:'05:00',end:'05:45',name:'Wake Up + Exercise',det:'Push-ups 3×20, squats 3×20, plank 3×1min — Taekwondo/Katana prep',type:'exercise',bdg:'daily'},
+  {sec:'morning', time:'05:45',end:'06:15',name:'Freshen Up + Breakfast',det:'Protein rich meal — eggs, dal, milk. No phone during breakfast.',type:'break',bdg:''},
+  {sec:'study1',  time:'06:15',end:'10:15',name:'MATH — 4 Hours',det:'Khan Academy + NCERT Class 11 + PW YouTube. Hardest subject — brain is sharpest now.',type:'math',bdg:'key'},
+  {sec:'study1',  time:'10:15',end:'10:30',name:'Short Break',det:'Walk outside. Fresh air. No screen time.',type:'break',bdg:''},
+  {sec:'study1',  time:'10:30',end:'13:00',name:'PHYSICS — 2.5 Hours',det:'NCERT Class 11 + Physics Wallah YouTube',type:'physics',bdg:'key'},
+  {sec:'afternoon',time:'13:00',end:'13:45',name:'Lunch + Rest',det:'Proper meal. Short rest. No heavy phone use.',type:'break',bdg:''},
+  {sec:'afternoon',time:'13:45',end:'15:45',name:'CHEMISTRY — 2 Hours',det:'NCERT Class 11 + Physics Wallah YouTube',type:'chemistry',bdg:'key'},
+  {sec:'afternoon',time:'15:45',end:'16:00',name:'Break',det:'Fresh air. Drink water. Stretch.',type:'break',bdg:''},
+  {sec:'afternoon',time:'16:00',end:'16:45',name:'CODING — 45 Min',det:'CS50P Python → cs50.harvard.edu/python → Projects → GitHub',type:'coding',bdg:'daily'},
+  {sec:'afternoon',time:'16:45',end:'17:15',name:'JAPANESE — 30 Min',det:'Duolingo streak + Anki 15 cards + Japanese Ammo YouTube',type:'japanese',bdg:'daily'},
+  {sec:'afternoon',time:'17:15',end:'17:30',name:'ENGLISH — 15 Min',det:'BBC Learning English. Read 1 article. Write 5 sentences. Send to Claude.',type:'english',bdg:'daily'},
+  {sec:'evening', time:'17:30',end:'20:00',name:'PCM Revision + Problems',det:'Focus on weakest topics from morning. Solve 10 problems minimum.',type:'revision',bdg:'key'},
+  {sec:'evening', time:'20:00',end:'20:45',name:'Dinner + Family Time',det:'No phone during dinner. Be present.',type:'break',bdg:''},
+  {sec:'evening', time:'20:45',end:'21:45',name:'Japan Research + Mock Questions',det:'Universities, Japan news. Check in.emb-japan.go.jp for MEXT form.',type:'revision',bdg:''},
+  {sec:'evening', time:'21:45',end:'22:00',name:'Night Check-in with Claude',det:'Review day. Night quiz. Plan tomorrow. Report to Dhruv.',type:'english',bdg:'daily'},
+  {sec:'evening', time:'22:00',end:'05:00',name:'SLEEP — 7 Hours',det:'Non-negotiable. Lights out 10 PM sharp. Phone away.',type:'sleep',bdg:''},
+];
+
+// ── STATE ─────────────────────────────────────────────────────
+function todayKey(){const n=new Date();return`${n.getFullYear()}-${n.getMonth()}-${n.getDate()}`;}
+function loadDone(){return JSON.parse(localStorage.getItem('mc2_done_'+todayKey())||'[]');}
+function saveDone(d){localStorage.setItem('mc2_done_'+todayKey(),JSON.stringify(d));saveHistory();}
+let done=loadDone();
+
+function toMin(t){const[h,m]=t.split(':').map(Number);return h*60+m;}
+function isCur(task){
+  const n=new Date(),c=n.getHours()*60+n.getMinutes();
+  const s=toMin(task.time);let e=toMin(task.end);
+  if(e<s)e+=1440;return c>=s&&c<e;
+}
+function getId(t){return t.sec+'_'+SCH.filter(x=>x.sec===t.sec).indexOf(t);}
+
+// ── RENDER SCHEDULE ───────────────────────────────────────────
+function render(){
+  ['morning','study1','afternoon','evening'].forEach(sec=>{
+    const el=document.getElementById('s-'+sec);if(!el)return;el.innerHTML='';
+    SCH.filter(t=>t.sec===sec).forEach(task=>{
+      const id=getId(task),isDone=done.includes(id),isAct=isCur(task)&&!isDone;
+      const dur=toMin(task.end)-toMin(task.time);
+      const ds=dur>=60?`${Math.floor(dur/60)}h${dur%60?' '+dur%60+'m':''}`:`${dur}m`;
+      const bm={urgent:'bu',key:'bk',daily:'bd'};
+      const bh=task.bdg?`<span class="bdg ${bm[task.bdg]||''}">${task.bdg}</span>`:'';
+      const d=document.createElement('div');
+      d.className=`t ${task.type}${isDone?' done':''}${isAct?' active':''}`;
+      d.onclick=()=>toggle(id);
+      d.innerHTML=`<div class="chk">${isDone?'✓':''}</div><div class="ti"><div class="tn">${task.name}</div><div class="td">${task.det}</div></div>${bh}<div class="tt"><div>${task.time}–${task.end}</div><div class="tdur">${ds}</div></div>`;
+      el.appendChild(d);
+    });
+  });
+  updateStats();
+}
+
+function toggle(id){done=done.includes(id)?done.filter(x=>x!==id):[...done,id];saveDone(done);render();}
+function resetDay(){if(confirm('Reset all tasks for today?')){done=[];saveDone(done);render();}}
+
+// ── HISTORY ───────────────────────────────────────────────────
+function saveHistory(){
+  const pct=Math.round((done.length/SCH.length)*100);
+  localStorage.setItem('mc2_hist_'+todayKey(),JSON.stringify({pct,done:done.length,total:SCH.length}));
+}
+function getHist(key){return JSON.parse(localStorage.getItem('mc2_hist_'+key)||'null');}
+function getHistDate(d){return getHist(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`);}
+
+// ── STATS ─────────────────────────────────────────────────────
+function updateStats(){
+  const total=SCH.length,d=done.length;
+  document.getElementById('sC').textContent=d;
+  document.getElementById('sR').textContent=total-d;
+  const stypes=['math','physics','chemistry','revision'];
+  let sm=0;
+  SCH.forEach(task=>{if(done.includes(getId(task))&&stypes.includes(task.type))sm+=toMin(task.end)-toMin(task.time);});
+  document.getElementById('sH').textContent=(sm/60).toFixed(1)+'h';
+  const now=new Date();
+  const diffMs=now-DROP_START;
+  const dayN=diffMs<0?0:Math.floor(diffMs/864e5)+1;
+  document.getElementById('sD').textContent=diffMs<0?'Day 0':`Day ${dayN}`;
+  const pct=Math.round((d/total)*100);
+  document.getElementById('pRing').style.strokeDashoffset=351.86-(pct/100)*351.86;
+  document.getElementById('rPct').textContent=pct+'%';
+
+  // Day 0 banner
+  const isDay0=now.getFullYear()===2026&&now.getMonth()===3&&now.getDate()===16;
+  document.getElementById('day0Banner').style.display=isDay0?'block':'none';
+
+  renderSplit();
+  renderStreak();
+  updateGoals();
+}
+
+// ── GOALS — auto-calculate from history ──────────────────────
+function updateGoals(){
+  const now=new Date();
+  const diffDays=Math.max(0,Math.floor((now-DROP_START)/864e5)+1);
+  const totalDays=365;
+  // Calculate study days completed
+  let studyDays=0;
+  for(let i=0;i<diffDays;i++){
+    const d=new Date(DROP_START);d.setDate(DROP_START.getDate()+i);
+    const v=getHistDate(d);
+    if(v&&v.pct>=50)studyDays++;
+  }
+  const consistency=diffDays>0?Math.round((studyDays/diffDays)*100):0;
+
+  // Japanese — based on days studied (N5 needs ~150 study days)
+  const jpPct=Math.min(100,Math.round((studyDays/150)*100));
+  // PCM — based on consistency over full year
+  const pcmPct=Math.min(100,Math.round((studyDays/300)*100));
+  // Coding
+  const codePct=Math.min(100,Math.round((studyDays/200)*100));
+  // Physical
+  const physPct=Math.min(100,Math.round((studyDays/totalDays)*100));
+  // IELTS
+  const ielts=Math.min(100,Math.round((studyDays/250)*100));
+
+  setGoal('g1',jpPct,`${jpPct}% — ${studyDays} study days logged`);
+  setGoal('g2',pcmPct,`${pcmPct}% — Consistency: ${consistency}%`);
+  setGoal('g3',codePct,`${codePct}% — ${studyDays} sessions logged`);
+  setGoal('g4',0,'0% — MEXT form not open yet. Check Embassy daily.');
+  setGoal('g5',physPct,`${physPct}% — ${studyDays} workout days`);
+  setGoal('g6',ielts,`${ielts}% — Daily English practice`);
+}
+
+function setGoal(id,pct,text){
+  const bar=document.getElementById(id);
+  const p=document.getElementById(id+'p');
+  if(bar)bar.style.width=pct+'%';
+  if(p)p.textContent=text;
+}
+
+// ── SPLIT ─────────────────────────────────────────────────────
+function renderSplit(){
+  const typeMap={math:{label:'Math',color:'var(--accent)'},physics:{label:'Physics',color:'var(--orange)'},chemistry:{label:'Chem',color:'var(--green)'},japanese:{label:'日本語',color:'var(--purple)'},coding:{label:'Code',color:'var(--yellow)'},english:{label:'English',color:'var(--red)'}};
+  const el=document.getElementById('splitRow');el.innerHTML='';
+  Object.entries(typeMap).forEach(([type,info])=>{
+    const tasks=SCH.filter(t=>t.type===type);
+    const comp=tasks.filter(t=>done.includes(getId(t))).length;
+    const pct=tasks.length?Math.round((comp/tasks.length)*100):0;
+    el.innerHTML+=`<div class="split-card"><div class="split-val" style="color:${info.color}">${pct}%</div><div class="split-lbl">${info.label}</div></div>`;
+  });
+}
+
+// ── STREAK ────────────────────────────────────────────────────
+function renderStreak(){
+  const days=['S','M','T','W','T','F','S'];
+  let streak=0;
+  for(let i=0;i<60;i++){
+    const d=new Date();d.setDate(d.getDate()-i);
+    // Only count from Day 1 onwards
+    if(d<DROP_START){break;}
+    const v=getHistDate(d);
+    if(v&&v.pct>=50)streak++;else if(i>0)break;
+  }
+  document.getElementById('streakNum').textContent=streak;
+  const el=document.getElementById('streakDays');el.innerHTML='';
+  for(let i=6;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);
+    const v=getHistDate(d);
+    const isToday=i===0;
+    const beforeStart=d<DROP_START&&!(d.getDate()===16&&d.getMonth()===3);
+    const cls=beforeStart?'':(isToday?'today':(v&&v.pct>=50)?'on':'');
+    el.innerHTML+=`<div class="sd ${cls}"><span class="sd-lbl">${days[d.getDay()]}</span></div>`;
+  }
+}
+
+// ── CLOCK ─────────────────────────────────────────────────────
+function tick(){
+  const n=new Date();
+  document.getElementById('clk').textContent=[n.getHours(),n.getMinutes(),n.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':');
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const days2=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  document.getElementById('dateDisplay').textContent=`${days2[n.getDay()]}, ${n.getDate()} ${months[n.getMonth()]} ${n.getFullYear()}`;
+  const s=5*60,e=22*60,c=n.getHours()*60+n.getMinutes();
+  const pct=Math.max(0,Math.min(100,Math.round(((c-s)/(e-s))*100)));
+  document.getElementById('dpF').style.width=pct+'%';
+  document.getElementById('dpP').textContent=pct+'%';
+  const cur=SCH.find(isCur);
+  document.getElementById('curN').textContent=cur?cur.name:'No active task';
+  document.getElementById('curT').textContent=cur?`${cur.time}–${cur.end}`:'';
+}
+
+// ── MONTH HEATMAP ─────────────────────────────────────────────
+function renderMonthHm(){
+  const el=document.getElementById('monthHm');el.innerHTML='';
+  const n=new Date(),year=n.getFullYear(),month=n.getMonth();
+  const firstDay=new Date(year,month,1).getDay();
+  const daysInMonth=new Date(year,month+1,0).getDate();
+  for(let i=0;i<firstDay;i++)el.innerHTML+=`<div></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const date=new Date(year,month,d);
+    const k=`${year}-${month}-${d}`;
+    const v=getHist(k);
+    const isToday=d===n.getDate()&&month===n.getMonth();
+    const isFuture=date>n;
+    const beforeDrop=date<DAY0;
+    let lvl=0;
+    if(v&&!beforeDrop){if(v.pct>=80)lvl=4;else if(v.pct>=60)lvl=3;else if(v.pct>=30)lvl=2;else if(v.pct>0)lvl=1;}
+    el.innerHTML+=`<div class="hm-cell l${lvl}${isToday?' today-cell':''}${isFuture?' future':''}" data-tip="${d} Apr: ${v?v.pct+'%':'No data'}">${d}</div>`;
+  }
+}
+
+// ── YEAR HEATMAP ──────────────────────────────────────────────
+function renderYearHm(){
+  const el=document.getElementById('yearHm');el.innerHTML='';
+  const n=new Date(),year=n.getFullYear();
+  const start=new Date(year,0,1);
+  const weeks=53;
+  for(let w=0;w<weeks;w++){
+    const col=document.createElement('div');col.className='year-col';
+    for(let d=0;d<7;d++){
+      const date=new Date(start);date.setDate(start.getDate()+w*7+d-start.getDay());
+      if(date.getFullYear()!==year){col.innerHTML+='<div class="year-cell"></div>';continue;}
+      const k=`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+      const v=getHist(k);
+      const beforeDrop=date<DAY0;
+      let lvl=0;
+      if(v&&!beforeDrop){if(v.pct>=80)lvl=4;else if(v.pct>=50)lvl=3;else if(v.pct>=25)lvl=2;else if(v.pct>0)lvl=1;}
+      col.innerHTML+=`<div class="year-cell yl${lvl}"></div>`;
+    }
+    el.appendChild(col);
+  }
+}
+
+// ── CHART ─────────────────────────────────────────────────────
+function drawChart(id,labels,d1,c1,d2,c2){
+  const canvas=document.getElementById(id);if(!canvas)return;
+  canvas.width=canvas.offsetWidth||600;canvas.height=120;
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height,pad={t:10,r:10,b:25,l:34};
+  const cW=W-pad.l-pad.r,cH=H-pad.t-pad.b;
+  ctx.clearRect(0,0,W,H);
+  for(let i=0;i<=4;i++){
+    const y=pad.t+cH-(i/4)*cH;
+    ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+cW,y);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.3)';ctx.font='9px monospace';ctx.textAlign='right';
+    ctx.fillText(i*25+'%',pad.l-4,y+3);
+  }
+  const n=labels.length;
+  if(n===0)return;
+  const bW=Math.max(4,(cW/n)-6),gap=(cW-bW*n)/(n+1);
+  labels.forEach((lbl,i)=>{
+    const x=pad.l+gap+(bW+gap)*i;
+    const v1=(d1[i]||0)/100,v2=(d2[i]||0)/100;
+    ctx.fillStyle=c1+'66';ctx.fillRect(x,pad.t+cH-v1*cH,bW*.45,v1*cH||1);
+    ctx.fillStyle=c2+'66';ctx.fillRect(x+bW*.5,pad.t+cH-v2*cH,bW*.45,v2*cH||1);
+    ctx.fillStyle='rgba(255,255,255,.35)';ctx.font='8px monospace';ctx.textAlign='center';
+    ctx.fillText(lbl,x+bW/2,H-pad.b+12);
+  });
+}
+
+function renderCharts(){
+  const hist=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);
+    const k=`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    const m=d.getMonth()+1,dt=d.getDate();
+    hist.push({label:`${m}/${dt}`,data:getHist(k)});
+  }
+  const scores=loadScores();
+  drawChart('chart7',
+    hist.map(h=>h.label),
+    hist.map(h=>h.data?h.data.pct:0),'#00d4ff',
+    hist.map(h=>{const sc=scores.find(s=>s.key===Object.keys(localStorage).find(k=>k.includes(h.label.replace('/','-'))));return sc?sc.val:0;}),'#ff6b35'
+  );
+  const sc=scores.slice(-14);
+  if(sc.length)drawChart('scoreChart',sc.map(s=>s.ds),sc.map(s=>s.val),'#00ff88',sc.map(s=>s.val),'#a855f7');
+}
+
+// ── SCORES ────────────────────────────────────────────────────
+function loadScores(){return JSON.parse(localStorage.getItem('mc2_scores')||'[]');}
+function saveScores(s){localStorage.setItem('mc2_scores',JSON.stringify(s));}
+function addScore(){
+  const inp=document.getElementById('scoreInp');
+  const val=parseInt(inp.value);
+  if(isNaN(val)||val<0||val>100){alert('Enter 0–100');return;}
+  const scores=loadScores();
+  const n=new Date();
+  const mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  scores.push({val,key:`${n.getFullYear()}-${n.getMonth()}-${n.getDate()}`,ds:`${n.getDate()} ${mo[n.getMonth()]}`,ts:Date.now()});
+  saveScores(scores);inp.value='';renderScores();renderCharts();
+}
+function renderScores(){
+  const scores=loadScores().slice().reverse().slice(0,20);
+  const el=document.getElementById('scoreList');el.innerHTML='';
+  scores.forEach(s=>{el.innerHTML+=`<div class="score-item"><span>${s.ds}</span><span class="score-val">${s.val}/100</span></div>`;});
+  const all=loadScores();
+  if(all.length){
+    const vals=all.map(s=>s.val);
+    document.getElementById('avgScore').textContent=Math.round(vals.reduce((a,b)=>a+b,0)/vals.length);
+    document.getElementById('bestScore').textContent=Math.max(...vals);
+    document.getElementById('lastScore').textContent=vals[vals.length-1];
+    document.getElementById('totalScores').textContent=vals.length;
+  }
+}
+
+// ── TABS ──────────────────────────────────────────────────────
+function sw(name){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('on',['schedule','goals','progress','scores'][i]===name));
+  document.querySelectorAll('.tc').forEach(c=>c.classList.remove('on'));
+  document.getElementById('tab-'+name).classList.add('on');
+  if(name==='progress'){renderMonthHm();renderYearHm();renderCharts();}
+  if(name==='scores'){renderScores();renderCharts();}
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+render();tick();renderScores();
+setInterval(tick,1000);
+setInterval(render,60000);
+</script>
+</body>
+</html>
